@@ -216,3 +216,28 @@ export function continueList(state: JtMdState): JtMdEdit | null {
   const caret = state.start + insert.length;
   return { from: state.start, to: state.end, insert, selectionStart: caret, selectionEnd: caret };
 }
+
+/**
+ * The marker typed by hand right after the one Enter added: «2. » + «2.» → «2.», «- » + «- » → «- ». The caret must
+ * stand right after the typed marker; `key` — the key being pressed ('.', ')' or ' '). null — nothing to merge.
+ */
+export function mergeTypedMarker(state: JtMdState, key: string): JtMdEdit | null {
+  if (state.start !== state.end) {
+    return null;
+  }
+  const from = state.text.lastIndexOf('\n', state.start - 1) + 1;
+  const head = state.text.slice(from, state.start);
+  let match: RegExpMatchArray | null = null;
+  if (key === '.' || key === ')') {
+    match = head.match(/^(\s*)\d+[.)] (\d{1,3})$/);
+  } else if (key === ' ') {
+    match = head.match(/^(\s*)[-*+] ([-*+])$/);
+  }
+  if (!match) {
+    return null;
+  }
+  const [, indent, typed] = match;
+  const insert = indent + typed + key;
+  const caret = from + insert.length;
+  return { from, to: state.start, insert, selectionStart: caret, selectionEnd: caret };
+}

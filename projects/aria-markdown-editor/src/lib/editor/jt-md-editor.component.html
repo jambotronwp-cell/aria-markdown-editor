@@ -45,7 +45,7 @@
     <textarea #textarea class="jt-md-editor__textarea" spellcheck="true"
               [value]="value()" [placeholder]="placeholder()" [disabled]="isDisabled()" [readOnly]="readonly()"
               [attr.aria-label]="label() || labels().editor"
-              (input)="onInput($event)" (blur)="onBlur()" (keydown)="onKeydown($event)" (paste)="onPaste($event)"
+              (input)="onInput($event)" (scroll)="onScroll($event)" (blur)="onBlur()" (keydown)="onKeydown($event)" (paste)="onPaste($event)"
               (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)"></textarea>
     @if (error()) {
       <p class="jt-md-editor__error" role="alert">{{ error() }}</p>

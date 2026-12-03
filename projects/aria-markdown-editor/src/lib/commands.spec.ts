@@ -1,6 +1,6 @@
 import {
   applyEdit, continueList, cycleHeading, insertCodeBlock, insertImage, insertLink, insertMath, insertTable,
-  JtMdEdit, JtMdState, toggleLines, toggleWrap
+  JtMdEdit, JtMdState, mergeTypedMarker, toggleLines, toggleWrap
 } from './commands';
 
 /** Text with the selection marked: "a[b]c" — b selected, "a|c" — caret. */
@@ -75,5 +75,14 @@ describe('commands', () => {
     expect(run('- [x] done|', continueList)).toBe('- [x] done\n- [ ] |');
     expect(run('- one\n- |', continueList)).toBe('- one\n|');
     expect(run('plain|', continueList)).toBeNull();
+  });
+
+  it('merges a marker typed again after Enter: «2. 2.» → «2.»', () => {
+    expect(run('1. one\n2. 2|', s => mergeTypedMarker(s, '.'))).toBe('1. one\n2.|');
+    expect(run('  4) 4|', s => mergeTypedMarker(s, ')'))).toBe('  4)|');
+    expect(run('- -|', s => mergeTypedMarker(s, ' '))).toBe('- |');
+    expect(run('2. text 2|', s => mergeTypedMarker(s, '.'))).toBeNull();
+    expect(run('2. 2|', s => mergeTypedMarker(s, ' '))).toBeNull();
+    expect(run('plain 2|', s => mergeTypedMarker(s, '.'))).toBeNull();
   });
 });

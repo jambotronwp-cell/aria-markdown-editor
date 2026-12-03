@@ -8,7 +8,7 @@ import { Toolbar, ToolbarWidget, ToolbarWidgetGroup } from '@angular/aria/toolba
 import { NgTemplateOutlet } from '@angular/common';
 import {
   applyEdit, continueList, cycleHeading, insertCodeBlock, insertImage, insertLink, insertMath, insertRule, insertTable,
-  JtMdEdit, JtMdState, toggleLines, toggleWrap
+  JtMdEdit, JtMdState, mergeTypedMarker, toggleLines, toggleWrap
 } from '../commands';
 import { JT_MD_EDITOR_LABELS, JtMdEditorLabels } from '../labels';
 import { JtMdPreviewComponent } from '../preview/jt-md-preview.component';
@@ -53,7 +53,7 @@ const ICONS: Record<ToolName, string> = {
 /**
  * Markdown editor on Angular Aria: source and preview side by side, a toolbar (`ngToolbar`, arrow keys inside),
  * Write / Preview tabs (`ngTabs`) on narrow screens, formulas, image paste / drop / upload, hotkeys (Ctrl/⌘ + B, I,
- * K, E), Enter continues lists. The value — model() and a ControlValueAccessor: [(value)], [formField] (Signal
+ * K, E), Enter continues lists (a marker typed again is merged), the preview scrolls with the text. The value — model() and a ControlValueAccessor: [(value)], [formField] (Signal
  * Forms), formControl, ngModel.
  *
  * <jt-md-editor [(value)]="body" [uploadImage]="upload" />
@@ -186,7 +186,30 @@ export class JtMdEditorComponent implements ControlValueAccessor {
         event.preventDefault();
         this.apply(edit);
       }
+      return;
     }
+    // Enter added «2. », the author types «2.» too — one marker, not «2. 2.»
+    if ((event.key === '.' || event.key === ')' || event.key === ' ') && !mod && !event.altKey) {
+      const edit = mergeTypedMarker(this.state(), event.key);
+      if (edit) {
+        event.preventDefault();
+        this.apply(edit);
+      }
+    }
+  }
+
+  /** Side by side: the preview follows the text — the same share of its height scrolled. */
+  protected onScroll(event: Event): void {
+    if (this.tabbed()) {
+      return;
+    }
+    const source = event.target as HTMLTextAreaElement;
+    const preview = this.host.nativeElement.querySelector<HTMLElement>('.jt-md-editor__preview');
+    const range = source.scrollHeight - source.clientHeight;
+    if (!preview || range <= 0) {
+      return;
+    }
+    preview.scrollTop = (source.scrollTop / range) * (preview.scrollHeight - preview.clientHeight);
   }
 
   /** A toolbar button or a hotkey. */
